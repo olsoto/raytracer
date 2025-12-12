@@ -13,6 +13,7 @@
 #include "triangle.h"
 #include "texture.h"
 #include "image_texture.h"
+#include "bvh.h"
 
 // cube maps easy, in class notes
 // parallel rendering easy
@@ -80,6 +81,9 @@ int main(){
         tri_mat
     ));
 
+    std::srand(42);
+    bvh_node world_bvh(world);
+
     // // ground
     // auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.0));
     // world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
@@ -108,9 +112,6 @@ int main(){
     double vfov = 60.0;  // degrees
     camera cam(lookfrom, lookat, vup, vfov, aspect_ratio);
 
-    // rng seed
-    srand(42);
-
     // open output file 
     std::ofstream out("image.ppm");
     if (!out){
@@ -129,7 +130,8 @@ int main(){
                 double u = (i + random_double()) / (image_width - 1);
                 double v = (j + random_double()) / (image_height - 1);
                 ray r = cam.get_ray(u, v);
-                pixel_color += ray_color(r, world, max_depth);
+                //pixel_color += ray_color(r, world, max_depth);
+                pixel_color += ray_color(r, world_bvh, max_depth);
             }
             write_color(out, pixel_color, samples_per_pixel);
         }

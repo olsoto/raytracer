@@ -50,4 +50,25 @@ public:
         return true;
 
     }
+
+    bool bounding_box(aabb& output_box) const override {
+        //minmax of vertices with padding so box isnt flat
+        const double eps = 1e-4;
+
+        vec3 small(
+            std::min({v0.x(), v1.x(), v2.x()})-eps,
+            std::min({v0.y(), v1.y(), v2.y()})-eps,
+            std::min({v0.z(), v1.z(), v2.z()})-eps
+        );
+
+        vec3 big(
+            std::max({v0.x(), v1.x(), v2.x()})+eps,
+            std::max({v0.y(), v1.y(), v2.y()})+eps,
+            std::max({v0.z(), v1.z(), v2.z()})+eps
+        );
+
+        output_box = aabb(small, big);
+        return true;
+
+    }
 };
