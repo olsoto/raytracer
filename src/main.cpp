@@ -10,6 +10,7 @@
 #include "hittable_list.h"
 #include "sphere.h"
 #include "material.h"
+#include "triangle.h"
 
 // cube maps easy, in class notes
 // parallel rendering easy
@@ -50,26 +51,38 @@ int main(){
 
     hittable_list world;
 
-    // ground
-    auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.0));
+    auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
     world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
-    // center diffuse
-    auto center_mat = std::make_shared<lambertian>(vec3(0.1, 0.2, 0.5));
-    world.add(std::make_shared<sphere>(vec3(0,0,-1), 0.5, center_mat));
+    // triangle
+    auto tri_mat = std::make_shared<lambertian>(vec3(0.8, 0.1, 0.1));
+    world.add(std::make_shared<triangle>(
+        vec3(-1.0, 0.0, -1.2),
+        vec3( 1.0, 0.0, -1.2),
+        vec3( 0.0, 1.0, -1.2),
+        tri_mat
+    ));
 
-    // left glass
-    auto glass_mat = std::make_shared<dielectric>(1.5);
-    world.add(std::make_shared<sphere>(vec3(-1,0,-1), 0.5, glass_mat));
-    world.add(std::make_shared<sphere>(vec3(-1,0,-1), -0.45, glass_mat)); //makes hollow
+    // // ground
+    // auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.0));
+    // world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
-    // right metal
-    auto metal_mat = std::make_shared<metal>(vec3(0.8, 0.6, 0.2), 0.0);
-    world.add(std::make_shared<sphere>(vec3(1,0,-1), 0.5, metal_mat));
+    // // center diffuse
+    // auto center_mat = std::make_shared<lambertian>(vec3(0.1, 0.2, 0.5));
+    // world.add(std::make_shared<sphere>(vec3(0,0,-1), 0.5, center_mat));
 
-    // emissive sun behind camera
-    auto light_mat = std::make_shared<diffuse_light>(vec3(4.0, 4.0, 4.0));
-    world.add(std::make_shared<sphere>(vec3(0,5,-3), 1.0, light_mat));
+    // // left glass
+    // auto glass_mat = std::make_shared<dielectric>(1.5);
+    // world.add(std::make_shared<sphere>(vec3(-1,0,-1), 0.5, glass_mat));
+    // world.add(std::make_shared<sphere>(vec3(-1,0,-1), -0.45, glass_mat)); //makes hollow
+
+    // // right metal
+    // auto metal_mat = std::make_shared<metal>(vec3(0.8, 0.6, 0.2), 0.0);
+    // world.add(std::make_shared<sphere>(vec3(1,0,-1), 0.5, metal_mat));
+
+    // // emissive sun behind camera
+    // auto light_mat = std::make_shared<diffuse_light>(vec3(4.0, 4.0, 4.0));
+    // world.add(std::make_shared<sphere>(vec3(0,5,-3), 1.0, light_mat));
 
     // camera
     vec3 lookfrom(0,0,0);
@@ -105,7 +118,7 @@ int main(){
         }
     }
 
-    
+
 
     return 0;
 }

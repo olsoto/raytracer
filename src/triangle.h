@@ -1,0 +1,53 @@
+#pragma once
+#include <memory>
+#include <cmath>
+#include "hittable.h"
+#include "material.h"
+
+
+
+class triangle : public hittable{
+public:
+    vec3 v0, v1, v2;
+    std::shared_ptr<material> mat;
+
+    triangle(const vec3& a, const vec3& b, const vec3& c, std::shared_ptr<material> m)
+        : v0(a), v1(b), v2(c), mat(m) {}
+
+    bool hit(const ray& r, double t_min, double t_max, hit_record& rec) const override{
+        const double EPS = 1e-8;
+
+        vec3 edge1 = v1 - v0;
+        vec3 edge2 = v2 - v0;
+
+        vec3 pvec = cross(r.direction(), edge2);
+        double det = dot(edge1, pvec);
+
+        if (std::fabs(det) < EPS) return false;
+
+        double invDet = 1.0/det;
+        vec3 tvec = r.origin() - v0;
+
+        double u = dot(tvec, pvec)*invDet;
+        if (u < 0.0 || u > 1.0) return false;
+
+        vec3 qvec = cross(tvec, edge1);
+        double v = dot(r.direction(), qvec) * invDet;
+        if (v < 0.0 || u + v > 1.0) return false;
+
+        double t = dot(edge2, qvec) * invDet;
+        if (t < t_min || t > t_max) return false;
+
+        rec.t = t;
+        rec.p = r.at(t);
+
+        vec3 outward_normal = unit_vector(cross(edge1, edge2));
+        rec.set_face_normal(r, outward_normal);
+        rec.u = u;
+        rec.v = v;
+        rec.mat = mat;
+
+        return true;
+
+    }
+};
