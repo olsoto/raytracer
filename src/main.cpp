@@ -1,0 +1,111 @@
+#include <iostream>
+#include <fstream>
+#include <cstdlib>
+#include <limits>
+
+#include "vec3.h"
+#include "ray.h"
+#include "color.h"
+#include "camera.h"
+#include "hittable_list.h"
+#include "sphere.h"
+#include "material.h"
+
+// cube maps easy, in class notes
+// parallel rendering easy
+// dont do Gpu stuff
+
+
+vec3 ray_color(const ray& r, const hittable& world, int depth){
+    if (depth<=0) {
+        return vec3(0,0,0); //no more bounces
+    }
+
+    hit_record rec;
+    if (world.hit(r, 0.001, std::numeric_limits<double>::infinity(), rec)){
+        vec3 emitted = rec.mat->emitted();
+
+        vec3 attenuation;
+        ray scattered;
+        if (rec.mat->scatter(r, rec, attenuation, scattered)) {
+            return emitted + attenuation * ray_color(scattered, world, depth - 1);
+        } else {
+            return emitted; // hit a light... no scattering
+        }
+    }
+
+    //bg
+    vec3 unit_dir = unit_vector(r.direction());
+    double t = 0.5*(unit_dir.y() + 1.0);
+    return (1.0 - t)*vec3(1.0,1.0,1.0) + t*vec3(0.5,0.7,1.0);
+}
+
+
+int main(){
+    // image settings here
+    const double aspect_ratio = 16.0 / 9.0;
+    const int image_width = 400;
+    const int image_height = static_cast<int>(image_width / aspect_ratio);
+    const int samples_per_pixel = 50;
+
+    hittable_list world;
+
+    // ground
+    auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.0));
+    world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
+
+    // center diffuse
+    auto center_mat = std::make_shared<lambertian>(vec3(0.1, 0.2, 0.5));
+    world.add(std::make_shared<sphere>(vec3(0,0,-1), 0.5, center_mat));
+
+    // left glass
+    auto glass_mat = std::make_shared<dielectric>(1.5);
+    world.add(std::make_shared<sphere>(vec3(-1,0,-1), 0.5, glass_mat));
+    world.add(std::make_shared<sphere>(vec3(-1,0,-1), -0.45, glass_mat)); //makes hollow
+
+    // right metal
+    auto metal_mat = std::make_shared<metal>(vec3(0.8, 0.6, 0.2), 0.0);
+    world.add(std::make_shared<sphere>(vec3(1,0,-1), 0.5, metal_mat));
+
+    // emissive sun behind camera
+    auto light_mat = std::make_shared<diffuse_light>(vec3(4.0, 4.0, 4.0));
+    world.add(std::make_shared<sphere>(vec3(0,5,-3), 1.0, light_mat));
+
+    // camera
+    vec3 lookfrom(0,0,0);
+    vec3 lookat(0,0,-1);
+    vec3 vup(0,1,0);
+    double vfov = 60.0;  // degrees
+    camera cam(lookfrom, lookat, vup, vfov, aspect_ratio);
+
+    // rng seed
+    srand(42);
+
+    // open output file 
+    std::ofstream out("image.ppm");
+    if (!out){
+        std::cerr << "Failed to open image.ppm for writing\n";
+        return 1;
+    }
+
+    out << "P3\n" << image_width << ' ' << image_height << "\n255\n";
+
+    const int max_depth = 50;
+
+    for (int j = image_height - 1; j >= 0; --j){
+        for (int i = 0; i < image_width; ++i){
+            vec3 pixel_color(0,0,0);
+            for (int s = 0; s < samples_per_pixel; ++s){
+                double u = (i + random_double()) / (image_width - 1);
+                double v = (j + random_double()) / (image_height - 1);
+                ray r = cam.get_ray(u, v);
+                pixel_color += ray_color(r, world, max_depth);
+            }
+            write_color(out, pixel_color, samples_per_pixel);
+        }
+    }
+
+    
+
+    return 0;
+}
