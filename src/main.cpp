@@ -12,6 +12,7 @@
 #include "material.h"
 #include "triangle.h"
 #include "texture.h"
+#include "image_texture.h"
 
 // cube maps easy, in class notes
 // parallel rendering easy
@@ -58,6 +59,10 @@ int main(){
 
     // auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
     // world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
+
+    auto earth_tex = std::make_shared<image_texture>("../assets/textures/earthmap_P3.ppm");
+    auto earth_mat = std::make_shared<lambertian>(earth_tex);
+    world.add(std::make_shared<sphere>(vec3(0, 0, -1), 0.5, earth_mat));
 
     auto checker = std::make_shared<checker_texture>(
         std::make_shared<solid_color>(vec3(0.2, 0.3, 0.1)),
