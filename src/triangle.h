@@ -3,16 +3,26 @@
 #include <cmath>
 #include "hittable.h"
 #include "material.h"
+#include "aabb.h"
+#include "vec2.h"
 
 
 
 class triangle : public hittable{
 public:
     vec3 v0, v1, v2;
+    vec2 uv0, uv1, uv2;
+    bool has_uv = false;
     std::shared_ptr<material> mat;
 
     triangle(const vec3& a, const vec3& b, const vec3& c, std::shared_ptr<material> m)
         : v0(a), v1(b), v2(c), mat(m) {}
+    
+    triangle(const vec3& a, const vec3& b, const vec3& c,
+             const vec2& t0, const vec2& t1, const vec2& t2,
+             std::shared_ptr<material> m)
+        : v0(a), v1(b), v2(c), uv0(t0), uv1(t1), uv2(t2), has_uv(true), mat(m){}
+
 
     bool hit(const ray& r, double t_min, double t_max, hit_record& rec) const override{
         const double EPS = 1e-8;
@@ -43,8 +53,19 @@ public:
 
         vec3 outward_normal = unit_vector(cross(edge1, edge2));
         rec.set_face_normal(r, outward_normal);
-        rec.u = u;
-        rec.v = v;
+        // rec.u = u;
+        // rec.v = v;
+        double w = 1.0-u-v;
+
+        if (has_uv){
+            rec.u = w*uv0.x() + u*uv1.x() + v*uv2.x();
+            rec.v = w*uv0.y() + u*uv1.y() + v*uv2.y();
+        }else{
+            // fallback barycentric
+            rec.u = u;
+            rec.v = v;
+        }
+
         rec.mat = mat;
 
         return true;

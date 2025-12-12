@@ -14,6 +14,7 @@
 #include "texture.h"
 #include "image_texture.h"
 #include "bvh.h"
+#include "obj_loader.h"
 
 // cube maps easy, in class notes
 // parallel rendering easy
@@ -63,7 +64,19 @@ int main(){
 
     auto earth_tex = std::make_shared<image_texture>("../assets/textures/earthmap_P3.ppm");
     auto earth_mat = std::make_shared<lambertian>(earth_tex);
-    world.add(std::make_shared<sphere>(vec3(0, 0, -1), 0.5, earth_mat));
+
+    // mesh loaded triangle
+    hittable_list mesh;
+    auto mesh_tex = std::make_shared<image_texture>("../assets/textures/bricks.ppm");
+    auto mesh_mat = std::make_shared<lambertian>(mesh_tex);
+    bool ok = load_obj_into_list("../assets/models/basic_model.obj", mesh, mesh_mat);
+    std::cerr << "[OBJ] ok=" << ok << " tris=" << mesh.objects.size() << "\n";
+    for (auto& t : mesh.objects) {
+        world.add(t);
+    }
+
+    //sphere 
+    world.add(std::make_shared<sphere>(vec3(-0.9, 0, -1.2), 0.5, earth_mat));
 
     auto checker = std::make_shared<checker_texture>(
         std::make_shared<solid_color>(vec3(0.2, 0.3, 0.1)),
@@ -73,11 +86,25 @@ int main(){
     world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
     // triangle
-    auto tri_mat = std::make_shared<lambertian>(vec3(0.8, 0.1, 0.1));
+
+    // auto tri_mat = std::make_shared<lambertian>(vec3(0.8, 0.1, 0.1));
+    // world.add(std::make_shared<triangle>(
+    //     vec3(-1.0, 0.0, -1.2),
+    //     vec3( 1.0, 0.0, -1.2),
+    //     vec3( 0.0, 1.0, -1.2),
+    //     tri_mat
+    // ));
+
+    // textured triangle
+    auto tri_mat = std::make_shared<lambertian>(earth_tex);
+
     world.add(std::make_shared<triangle>(
-        vec3(-1.0, 0.0, -1.2),
-        vec3( 1.0, 0.0, -1.2),
-        vec3( 0.0, 1.0, -1.2),
+        vec3(0.7, -0.2, -1.0),
+        vec3( 1.3, -0.2, -1.0),
+        vec3( 1.0, 0.5, -1.0),
+        vec2(0.0, 0.0),   //uv for v0
+        vec2(1.0, 0.0),   //uv for v1
+        vec2(0.5, 1.0),   //uv for v2
         tri_mat
     ));
 
@@ -106,7 +133,7 @@ int main(){
     // world.add(std::make_shared<sphere>(vec3(0,5,-3), 1.0, light_mat));
 
     // camera
-    vec3 lookfrom(0,0,0);
+    vec3 lookfrom(0,0,0.5);
     vec3 lookat(0,0,-1);
     vec3 vup(0,1,0);
     double vfov = 60.0;  // degrees
