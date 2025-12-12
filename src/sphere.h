@@ -3,6 +3,17 @@
 #include "hittable.h"
 #include "material.h"
 
+inline void get_sphere_uv(const vec3& p, double& u, double& v){
+    //p is point on unit sphere
+    //u [0,1] around y axis, v [0,1] from -y to +y
+    const double pi = 3.1415926535897932385;
+    double theta = acos(-p.y());
+    double phi = atan2(-p.z(), p.x()) + pi;
+    //u = (atan2(-p.z(), p.x()) + pi)/(2*pi);
+    //v = acos(-p.y())/pi;
+    u = phi/(2*pi);
+    v = theta/pi;
+}
 
 class sphere : public hittable{
 public:
@@ -32,10 +43,11 @@ public:
 
         rec.t = root;
         rec.p = r.at(rec.t);
-        vec3 outward_normal = (rec.p - center) / radius;
+        vec3 outward_normal = (rec.p-center) / radius;
+        get_sphere_uv(outward_normal, rec.u, rec.v);
         rec.set_face_normal(r, outward_normal);
         rec.mat = mat;//attach the material
         return true;
-        
+
     }
 };

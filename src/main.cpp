@@ -11,6 +11,7 @@
 #include "sphere.h"
 #include "material.h"
 #include "triangle.h"
+#include "texture.h"
 
 // cube maps easy, in class notes
 // parallel rendering easy
@@ -35,6 +36,10 @@ vec3 ray_color(const ray& r, const hittable& world, int depth){
         }
     }
 
+    // if (world.hit(r, 0.001, std::numeric_limits<double>::infinity(), rec)){
+    //     return vec3(rec.u, rec.v, 0.0);
+    // } // test gradient
+
     //bg
     vec3 unit_dir = unit_vector(r.direction());
     double t = 0.5*(unit_dir.y() + 1.0);
@@ -51,7 +56,14 @@ int main(){
 
     hittable_list world;
 
-    auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
+    // auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
+    // world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
+
+    auto checker = std::make_shared<checker_texture>(
+        std::make_shared<solid_color>(vec3(0.2, 0.3, 0.1)),
+        std::make_shared<solid_color>(vec3(0.9, 0.9, 0.9))
+    );
+    auto ground_mat = std::make_shared<lambertian>(checker);
     world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
     // triangle

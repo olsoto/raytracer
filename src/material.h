@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 #include "hittable.h"
+#include "texture.h"
 
 
 
@@ -67,26 +68,26 @@ inline double schlick_reflectance(double cosine, double ref_idx){
 // lambertian diffuse
 class lambertian : public material{
 public:
-    vec3 albedo;
-
-    lambertian(const vec3& a) : albedo(a) {}
-
+    std::shared_ptr<texture> albedo;
+    lambertian(const vec3& a) : albedo(std::make_shared<solid_color>(a)){}
+    lambertian(std::shared_ptr<texture> a) : albedo(a){}
 
     bool scatter(
-        const ray& r_in,
+        const ray&,
         const hit_record& rec,
         vec3& attenuation,
         ray& scattered
+
     ) const override{
         vec3 scatter_dir = rec.normal + random_unit_vector();
-        // catch thge degen scatter direction
-        if (scatter_dir.length_squared() < 1e-8)
+        if (scatter_dir.length_squared()<1e-8)
             scatter_dir = rec.normal;
 
         scattered = ray(rec.p, scatter_dir);
-        attenuation = albedo;
+        attenuation = albedo->value(rec.u, rec.v, rec.p);
         return true;
     }
+
 };
 
 // metal specular
@@ -169,5 +170,5 @@ public:
         return emit_color;
     }
 
-    
+
 };
