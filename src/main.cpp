@@ -47,6 +47,7 @@ vec3 ray_color(const ray& r, const hittable& world, int depth){
     vec3 unit_dir = unit_vector(r.direction());
     double t = 0.5*(unit_dir.y() + 1.0);
     return (1.0 - t)*vec3(1.0,1.0,1.0) + t*vec3(0.5,0.7,1.0);
+    // return vec3(0,0,0); //turning off sky to test light with dark sky
 }
 
 
@@ -55,13 +56,14 @@ int main(){
     const double aspect_ratio = 16.0 / 9.0;
     const int image_width = 400;
     const int image_height = static_cast<int>(image_width / aspect_ratio);
-    const int samples_per_pixel = 50;
+    const int samples_per_pixel = 200;
 
     hittable_list world;
 
     // auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
     // world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
+    auto rocks_tex = std::make_shared<image_texture>("../assets/textures/rocks.ppm");
     auto earth_tex = std::make_shared<image_texture>("../assets/textures/earthmap_P3.ppm");
     auto earth_mat = std::make_shared<lambertian>(earth_tex);
 
@@ -69,7 +71,7 @@ int main(){
     hittable_list mesh;
     auto mesh_tex = std::make_shared<image_texture>("../assets/textures/bricks.ppm");
     auto mesh_mat = std::make_shared<lambertian>(mesh_tex);
-    bool ok = load_obj_into_list("../assets/models/basic_model.obj", mesh, mesh_mat);
+    bool ok = load_obj_into_list("../assets/models/textured_quad.obj", mesh, mesh_mat);
     std::cerr << "[OBJ] ok=" << ok << " tris=" << mesh.objects.size() << "\n";
     for (auto& t : mesh.objects) {
         world.add(t);
@@ -96,7 +98,7 @@ int main(){
     // ));
 
     // textured triangle
-    auto tri_mat = std::make_shared<lambertian>(earth_tex);
+    auto tri_mat = std::make_shared<lambertian>(rocks_tex);
 
     world.add(std::make_shared<triangle>(
         vec3(0.7, -0.2, -1.0),
@@ -108,8 +110,6 @@ int main(){
         tri_mat
     ));
 
-    std::srand(42);
-    bvh_node world_bvh(world);
 
     // // ground
     // auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.0));
@@ -131,6 +131,20 @@ int main(){
     // // emissive sun behind camera
     // auto light_mat = std::make_shared<diffuse_light>(vec3(4.0, 4.0, 4.0));
     // world.add(std::make_shared<sphere>(vec3(0,5,-3), 1.0, light_mat));
+
+    // full emissive light (sun)
+    // auto light_mat = std::make_shared<diffuse_light>(vec3(4.0, 4.0, 4.0));
+    // world.add(std::make_shared<sphere>(vec3(0.0, 50.0, -50.0), 1.0, light_mat));
+
+
+    hittable_list light_mesh;
+    auto panel_light = std::make_shared<diffuse_light>(vec3(2.0, 2.0, 2.0));
+    bool ok2 = load_obj_into_list("../assets/models/light_panel.obj", light_mesh, panel_light);
+    std::cerr << "[LIGHT OBJ] ok=" << ok2 << " tris=" << light_mesh.objects.size() << "\n";
+    for (auto& t : light_mesh.objects) world.add(t);
+
+    std::srand(42);
+    bvh_node world_bvh(world);
 
     // camera
     vec3 lookfrom(0,0,0.5);
