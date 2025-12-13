@@ -17,6 +17,7 @@
 #include "obj_loader.h"
 #include "moving_sphere.h"
 #include "quad.h"
+#include "noise_texture.h"
 
 // cube maps easy, in class notes
 // parallel rendering easy
@@ -65,20 +66,30 @@ int main(){
 
     hittable_list world;
 
+    //perlin scene
+    auto pertext = std::make_shared<noise_texture>(8.0);
+    auto perlin_mat = std::make_shared<lambertian>(pertext);
+
+    world.add(std::make_shared<sphere>(vec3(0,-1000,0), 1000, perlin_mat));
+    world.add(std::make_shared<sphere>(vec3(0,2,0), 2, perlin_mat));
+    // end perlin scene
+
     // auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
     // world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
-    auto left_red     = std::make_shared<lambertian>(vec3(1.0, 0.2, 0.2));
-    auto back_green   = std::make_shared<lambertian>(vec3(0.2, 1.0, 0.2));
-    auto right_blue   = std::make_shared<lambertian>(vec3(0.2, 0.2, 1.0));
-    auto upper_orange = std::make_shared<lambertian>(vec3(1.0, 0.5, 0.0));
-    auto lower_teal   = std::make_shared<lambertian>(vec3(0.2, 0.8, 0.8));
+    // //QUAD SCENE
+    // auto left_red     = std::make_shared<lambertian>(vec3(1.0, 0.2, 0.2));
+    // auto back_green   = std::make_shared<lambertian>(vec3(0.2, 1.0, 0.2));
+    // auto right_blue   = std::make_shared<lambertian>(vec3(0.2, 0.2, 1.0));
+    // auto upper_orange = std::make_shared<lambertian>(vec3(1.0, 0.5, 0.0));
+    // auto lower_teal   = std::make_shared<lambertian>(vec3(0.2, 0.8, 0.8));
 
-    world.add(std::make_shared<quad>(vec3(-3,-2, 5), vec3(0, 0,-4), vec3(0, 4, 0), left_red));
-    world.add(std::make_shared<quad>(vec3(-2,-2, 0), vec3(4, 0, 0), vec3(0, 4, 0), back_green));
-    world.add(std::make_shared<quad>(vec3( 3,-2, 1), vec3(0, 0, 4), vec3(0, 4, 0), right_blue));
-    world.add(std::make_shared<quad>(vec3(-2, 3, 1), vec3(4, 0, 0), vec3(0, 0, 4), upper_orange));
-    world.add(std::make_shared<quad>(vec3(-2,-3, 5), vec3(4, 0, 0), vec3(0, 0,-4), lower_teal));
+    // world.add(std::make_shared<quad>(vec3(-3,-2, 5), vec3(0, 0,-4), vec3(0, 4, 0), left_red));
+    // world.add(std::make_shared<quad>(vec3(-2,-2, 0), vec3(4, 0, 0), vec3(0, 4, 0), back_green));
+    // world.add(std::make_shared<quad>(vec3( 3,-2, 1), vec3(0, 0, 4), vec3(0, 4, 0), right_blue));
+    // world.add(std::make_shared<quad>(vec3(-2, 3, 1), vec3(4, 0, 0), vec3(0, 0, 4), upper_orange));
+    // world.add(std::make_shared<quad>(vec3(-2,-3, 5), vec3(4, 0, 0), vec3(0, 0,-4), lower_teal));
+    // //END QUAD SCENE
 
     // auto rocks_tex = std::make_shared<image_texture>("../assets/textures/rocks.ppm");
     // auto earth_tex = std::make_shared<image_texture>("../assets/textures/earthmap_P3.ppm");
@@ -190,10 +201,16 @@ int main(){
     // double defocus_angle = 0;
     
     // quads cam settings
-    vec3 lookfrom(0,0,9);
+    // vec3 lookfrom(0,0,9);
+    // vec3 lookat(0,0,0);
+    // vec3 vup(0,1,0);
+    // double vfov = 80.0;
+
+    // perlin cam settings
+    vec3 lookfrom(13,2,3);
     vec3 lookat(0,0,0);
     vec3 vup(0,1,0);
-    double vfov = 80.0;
+    double vfov = 20.0;
 
     double defocus_angle = 0.0;
     double focus_dist = (lookfrom - lookat).length();
