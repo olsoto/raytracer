@@ -15,6 +15,7 @@
 #include "image_texture.h"
 #include "bvh.h"
 #include "obj_loader.h"
+#include "moving_sphere.h"
 
 // cube maps easy, in class notes
 // parallel rendering easy
@@ -67,6 +68,7 @@ int main(){
     auto earth_tex = std::make_shared<image_texture>("../assets/textures/earthmap_P3.ppm");
     auto earth_mat = std::make_shared<lambertian>(earth_tex);
 
+
     // mesh loaded triangle
     hittable_list mesh;
     auto mesh_tex = std::make_shared<image_texture>("../assets/textures/bricks.ppm");
@@ -87,16 +89,6 @@ int main(){
     auto ground_mat = std::make_shared<lambertian>(checker);
     world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
-    // triangle
-
-    // auto tri_mat = std::make_shared<lambertian>(vec3(0.8, 0.1, 0.1));
-    // world.add(std::make_shared<triangle>(
-    //     vec3(-1.0, 0.0, -1.2),
-    //     vec3( 1.0, 0.0, -1.2),
-    //     vec3( 0.0, 1.0, -1.2),
-    //     tri_mat
-    // ));
-
     // textured triangle
     auto tri_mat = std::make_shared<lambertian>(rocks_tex);
 
@@ -110,6 +102,29 @@ int main(){
         tri_mat
     ));
 
+    // BLUR
+    double shutter_open = 0.0;
+    double shutter_close = 1.0;
+    // moving sphere
+    auto moving_mat = std::make_shared<lambertian>(std::make_shared<solid_color>(vec3(0.8, 0.1, 0.1)));
+
+    world.add(std::make_shared<moving_sphere>(
+        vec3(-0.5, 1.0, -4.0), //start
+        vec3(0.5, 1.0, -4.0), //end
+        shutter_open, shutter_close,
+        1.0,
+        moving_mat
+    ));
+
+
+    // triangle
+    // auto tri_mat = std::make_shared<lambertian>(vec3(0.8, 0.1, 0.1));
+    // world.add(std::make_shared<triangle>(
+    //     vec3(-1.0, 0.0, -1.2),
+    //     vec3( 1.0, 0.0, -1.2),
+    //     vec3( 0.0, 1.0, -1.2),
+    //     tri_mat
+    // ));
 
     // // ground
     // auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.0));
@@ -151,7 +166,11 @@ int main(){
     vec3 lookat(0,0,-1);
     vec3 vup(0,1,0);
     double vfov = 60.0;  // degrees
-    camera cam(lookfrom, lookat, vup, vfov, aspect_ratio);
+    vec3 focus_point(0, 2, -8);
+    double focus_dist = (lookfrom-focus_point).length();
+    double defocus_angle = 0;
+    camera cam(lookfrom, lookat, vup, vfov, aspect_ratio, defocus_angle, focus_dist, shutter_open, shutter_close);
+    // camera cam(lookfrom, lookat, vup, vfov, aspect_ratio);
 
     // open output file 
     std::ofstream out("image.ppm");
