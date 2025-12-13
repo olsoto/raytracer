@@ -16,6 +16,7 @@
 #include "bvh.h"
 #include "obj_loader.h"
 #include "moving_sphere.h"
+#include "quad.h"
 
 // cube maps easy, in class notes
 // parallel rendering easy
@@ -45,76 +46,88 @@ vec3 ray_color(const ray& r, const hittable& world, int depth){
     // } // test gradient
 
     //bg
-    vec3 unit_dir = unit_vector(r.direction());
-    double t = 0.5*(unit_dir.y() + 1.0);
-    return (1.0 - t)*vec3(1.0,1.0,1.0) + t*vec3(0.5,0.7,1.0);
-    // return vec3(0,0,0); //turning off sky to test light with dark sky
+    // vec3 unit_dir = unit_vector(r.direction());
+    // double t = 0.5*(unit_dir.y() + 1.0);
+    // return (1.0 - t)*vec3(1.0,1.0,1.0) + t*vec3(0.5,0.7,1.0);
+    return vec3(0,0,0); //turning off sky to test light with dark sky
 }
 
 
 int main(){
     // image settings here
-    const double aspect_ratio = 16.0 / 9.0;
+    const double aspect_ratio = 1.0; //16.0 / 9.0;
     const int image_width = 400;
     const int image_height = static_cast<int>(image_width / aspect_ratio);
-    const int samples_per_pixel = 200;
+    const int samples_per_pixel = 500;
+    // BLUR
+    double shutter_open = 0.0;
+    double shutter_close = 1.0;
 
     hittable_list world;
 
     // auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
     // world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
-    auto rocks_tex = std::make_shared<image_texture>("../assets/textures/rocks.ppm");
-    auto earth_tex = std::make_shared<image_texture>("../assets/textures/earthmap_P3.ppm");
-    auto earth_mat = std::make_shared<lambertian>(earth_tex);
+    auto left_red     = std::make_shared<lambertian>(vec3(1.0, 0.2, 0.2));
+    auto back_green   = std::make_shared<lambertian>(vec3(0.2, 1.0, 0.2));
+    auto right_blue   = std::make_shared<lambertian>(vec3(0.2, 0.2, 1.0));
+    auto upper_orange = std::make_shared<lambertian>(vec3(1.0, 0.5, 0.0));
+    auto lower_teal   = std::make_shared<lambertian>(vec3(0.2, 0.8, 0.8));
+
+    world.add(std::make_shared<quad>(vec3(-3,-2, 5), vec3(0, 0,-4), vec3(0, 4, 0), left_red));
+    world.add(std::make_shared<quad>(vec3(-2,-2, 0), vec3(4, 0, 0), vec3(0, 4, 0), back_green));
+    world.add(std::make_shared<quad>(vec3( 3,-2, 1), vec3(0, 0, 4), vec3(0, 4, 0), right_blue));
+    world.add(std::make_shared<quad>(vec3(-2, 3, 1), vec3(4, 0, 0), vec3(0, 0, 4), upper_orange));
+    world.add(std::make_shared<quad>(vec3(-2,-3, 5), vec3(4, 0, 0), vec3(0, 0,-4), lower_teal));
+
+    // auto rocks_tex = std::make_shared<image_texture>("../assets/textures/rocks.ppm");
+    // auto earth_tex = std::make_shared<image_texture>("../assets/textures/earthmap_P3.ppm");
+    // auto earth_mat = std::make_shared<lambertian>(earth_tex);
 
 
-    // mesh loaded triangle
-    hittable_list mesh;
-    auto mesh_tex = std::make_shared<image_texture>("../assets/textures/bricks.ppm");
-    auto mesh_mat = std::make_shared<lambertian>(mesh_tex);
-    bool ok = load_obj_into_list("../assets/models/textured_quad.obj", mesh, mesh_mat);
-    std::cerr << "[OBJ] ok=" << ok << " tris=" << mesh.objects.size() << "\n";
-    for (auto& t : mesh.objects) {
-        world.add(t);
-    }
+    // // mesh loaded triangle
+    // hittable_list mesh;
+    // auto mesh_tex = std::make_shared<image_texture>("../assets/textures/bricks.ppm");
+    // auto mesh_mat = std::make_shared<lambertian>(mesh_tex);
+    // bool ok = load_obj_into_list("../assets/models/textured_quad.obj", mesh, mesh_mat);
+    // std::cerr << "[OBJ] ok=" << ok << " tris=" << mesh.objects.size() << "\n";
+    // for (auto& t : mesh.objects) {
+    //     world.add(t);
+    // }
 
-    //sphere 
-    world.add(std::make_shared<sphere>(vec3(-0.9, 0, -1.2), 0.5, earth_mat));
+    // //sphere 
+    // world.add(std::make_shared<sphere>(vec3(-0.9, 0, -1.2), 0.5, earth_mat));
 
-    auto checker = std::make_shared<checker_texture>(
-        std::make_shared<solid_color>(vec3(0.2, 0.3, 0.1)),
-        std::make_shared<solid_color>(vec3(0.9, 0.9, 0.9))
-    );
-    auto ground_mat = std::make_shared<lambertian>(checker);
-    world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
+    // auto checker = std::make_shared<checker_texture>(
+    //     std::make_shared<solid_color>(vec3(0.2, 0.3, 0.1)),
+    //     std::make_shared<solid_color>(vec3(0.9, 0.9, 0.9))
+    // );
+    // auto ground_mat = std::make_shared<lambertian>(checker);
+    // world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
-    // textured triangle
-    auto tri_mat = std::make_shared<lambertian>(rocks_tex);
+    // // textured triangle
+    // auto tri_mat = std::make_shared<lambertian>(rocks_tex);
 
-    world.add(std::make_shared<triangle>(
-        vec3(0.7, -0.2, -1.0),
-        vec3( 1.3, -0.2, -1.0),
-        vec3( 1.0, 0.5, -1.0),
-        vec2(0.0, 0.0),   //uv for v0
-        vec2(1.0, 0.0),   //uv for v1
-        vec2(0.5, 1.0),   //uv for v2
-        tri_mat
-    ));
+    // world.add(std::make_shared<triangle>(
+    //     vec3(0.7, -0.2, -1.0),
+    //     vec3( 1.3, -0.2, -1.0),
+    //     vec3( 1.0, 0.5, -1.0),
+    //     vec2(0.0, 0.0),   //uv for v0
+    //     vec2(1.0, 0.0),   //uv for v1
+    //     vec2(0.5, 1.0),   //uv for v2
+    //     tri_mat
+    // ));
 
-    // BLUR
-    double shutter_open = 0.0;
-    double shutter_close = 1.0;
-    // moving sphere
-    auto moving_mat = std::make_shared<lambertian>(std::make_shared<solid_color>(vec3(0.8, 0.1, 0.1)));
+    // // moving sphere
+    // auto moving_mat = std::make_shared<lambertian>(std::make_shared<solid_color>(vec3(0.8, 0.1, 0.1)));
 
-    world.add(std::make_shared<moving_sphere>(
-        vec3(-0.5, 1.0, -4.0), //start
-        vec3(0.5, 1.0, -4.0), //end
-        shutter_open, shutter_close,
-        1.0,
-        moving_mat
-    ));
+    // world.add(std::make_shared<moving_sphere>(
+    //     vec3(-0.5, 1.0, -4.0), //start
+    //     vec3(0.5, 1.0, -4.0), //end
+    //     shutter_open, shutter_close,
+    //     1.0,
+    //     moving_mat
+    // ));
 
 
     // triangle
@@ -158,17 +171,32 @@ int main(){
     std::cerr << "[LIGHT OBJ] ok=" << ok2 << " tris=" << light_mesh.objects.size() << "\n";
     for (auto& t : light_mesh.objects) world.add(t);
 
+    //diffuse light quad
+    auto light = std::make_shared<diffuse_light>(vec3(8,8,8));
+    world.add(std::make_shared<quad>(
+        vec3(-1, 2, 1), vec3(2,0,0), vec3(0,0,2), light
+    ));
+
     std::srand(42);
     bvh_node world_bvh(world);
 
-    // camera
-    vec3 lookfrom(0,0,0.5);
-    vec3 lookat(0,0,-1);
+    // old camera settings
+    // vec3 lookfrom(0,0,0.5);
+    // vec3 lookat(0,0,-1);
+    // vec3 vup(0,1,0);
+    // double vfov = 60.0;  // degrees
+    // vec3 focus_point(0, 2, -8);
+    // double focus_dist = (lookfrom-focus_point).length();
+    // double defocus_angle = 0;
+    
+    // quads cam settings
+    vec3 lookfrom(0,0,9);
+    vec3 lookat(0,0,0);
     vec3 vup(0,1,0);
-    double vfov = 60.0;  // degrees
-    vec3 focus_point(0, 2, -8);
-    double focus_dist = (lookfrom-focus_point).length();
-    double defocus_angle = 0;
+    double vfov = 80.0;
+
+    double defocus_angle = 0.0;
+    double focus_dist = (lookfrom - lookat).length();
     camera cam(lookfrom, lookat, vup, vfov, aspect_ratio, defocus_angle, focus_dist, shutter_open, shutter_close);
     // camera cam(lookfrom, lookat, vup, vfov, aspect_ratio);
 

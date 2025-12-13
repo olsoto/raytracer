@@ -6,7 +6,9 @@
 class aabb{
 public:
     aabb() {}
-    aabb(const vec3& a, const vec3& b) : minimum(a), maximum(b) {}
+    aabb(const vec3& a, const vec3& b) : minimum(a), maximum(b){
+        pad_to_minimums();
+    }
 
     const vec3& min() const { return minimum; }
     const vec3& max() const { return maximum; }
@@ -26,7 +28,21 @@ public:
 
     }
 
-    
+    void pad_to_minimums(){
+        const double delta = 0.0001;
+
+        for (int axis=0; axis<3; axis++){
+            double minv = minimum[axis];
+            double maxv = maximum[axis];
+            if ((maxv-minv) < delta) {
+                double mid = 0.5*(minv+maxv);
+                minimum[axis] = mid - 0.5*delta;
+                maximum[axis] = mid + 0.5*delta;
+            }
+
+        }
+    }
+
 private:
     vec3 minimum;
     vec3 maximum;
