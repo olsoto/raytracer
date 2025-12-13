@@ -173,3 +173,29 @@ public:
 
 
 };
+
+//isotropic material for volumes
+class isotropic : public material{
+public:
+    isotropic(const vec3& c)
+        : albedo(std::make_shared<solid_color>(c)){}
+
+    isotropic(std::shared_ptr<texture> a)
+        : albedo(a){}
+
+    bool scatter(
+        const ray& r_in,
+        const hit_record& rec,
+        vec3& attenuation,
+        ray& scattered
+    ) const override {
+        scattered = ray(rec.p, random_in_unit_sphere(), r_in.time());
+         attenuation = albedo->value(rec.u, rec.v, rec.p);
+        return true;
+
+    }
+
+
+private:
+    std::shared_ptr<texture> albedo;
+};
