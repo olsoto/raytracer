@@ -34,6 +34,7 @@ inline bool load_obj_into_list(
 
     std::vector<vec3> positions;
     std::vector<vec2> texcoords;
+    std::vector<vec3> normals;
 
     std::string line;
     while (std::getline(in, line)){
@@ -52,36 +53,49 @@ inline bool load_obj_into_list(
             ss >> u >> v;
             texcoords.emplace_back(u,v);
         }
+        else if (tag=="vn"){
+            double x,y,z;
+            ss >> x >> y >> z;
+            normals.emplace_back(x,y,z);
+        }
         else if (tag == "f"){
             // read all face vertices into arrays then fan triangulate
-            struct face_idx { int vi; int ti; };
+            struct face_idx { int vi; int ti; int ni; };
             std::vector<face_idx> face;
 
             std::string vert;
             while (ss >> vert) {
                 // formats are v, v/vt, v//vn, v/vt/vn
-                int v_i = 0, t_i = 0;
+                int v_i = 0, t_i = 0, n_i = 0;
                 int slash1 = (int)vert.find('/');
                 int slash2 = (slash1 == -1) ? -1 : (int)vert.find('/', slash1+1);
 
                 if (slash1 == -1){
                     v_i = std::stoi(vert);
                     t_i = 0;
+                    n_i = 0;
                 }else{
                     v_i = std::stoi(vert.substr(0, slash1));
-                    if(slash2 == slash1+1){
-                        // v//vn (no vt)
-                        t_i = 0;
-                    }else{
-                        // v/vt or v/vt/vn
-                        std::string tpart = (slash2 == -1)
-                            ? vert.substr(slash1+1)
-                            : vert.substr(slash1+1, slash2 - (slash1+1));
-                        t_i = tpart.empty() ? 0 : std::stoi(tpart);
+
+                    std::string tpart;
+                    if (slash2 == -1){
+                        // v/vt
+                        tpart = vert.substr(slash1+1);
+                    } else {
+                        // v/vt/vn OR v//vn
+                        tpart = vert.substr(slash1+1, slash2 - (slash1+1));
+                    }
+                    t_i = tpart.empty() ? 0 : std::stoi(tpart);
+
+                    if (slash2 != -1){
+                        std::string npart = vert.substr(slash2+1);
+                        n_i = npart.empty() ? 0 : std::stoi(npart);
+                    } else {
+                        n_i = 0;
                     }
                 }
 
-                face.push_back({v_i, t_i});
+                face.push_back({v_i, t_i, n_i});
 
             }
 
@@ -98,23 +112,46 @@ inline bool load_obj_into_list(
                 int ic = obj_fix_index(c.vi, (int)positions.size());
                 if (ia < 0 || ib < 0 || ic < 0) continue;
 
-                bool has_uv = (a.ti != 0 && b.ti != 0 && c.ti != 0 && !texcoords.empty());
-                if (has_uv){
-                    int ta = obj_fix_index(a.ti, (int)texcoords.size());
-                    int tb = obj_fix_index(b.ti, (int)texcoords.size());
-                    int tc = obj_fix_index(c.ti, (int)texcoords.size());
-                    if (ta < 0 || tb < 0 || tc < 0) has_uv = false;
+                int ta = (a.ti!=0) ? obj_fix_index(a.ti, (int)texcoords.size()) : -1;
+                int tb = (b.ti!=0) ? obj_fix_index(b.ti, (int)texcoords.size()) : -1;
+                int tc = (c.ti!=0) ? obj_fix_index(c.ti, (int)texcoords.size()) : -1;
 
-                    if (has_uv){
-                        out.add(std::make_shared<triangle>(
-                            positions[ia], positions[ib], positions[ic],
-                            texcoords[ta], texcoords[tb], texcoords[tc],
-                            default_mat
-                        ));
-                        continue;
+                int na = (a.ni!=0) ? obj_fix_index(a.ni, (int)normals.size()) : -1;
+                int nb = (b.ni!=0) ? obj_fix_index(b.ni, (int)normals.size()) : -1;
+                int nc = (c.ni!=0) ? obj_fix_index(c.ni, (int)normals.size()) : -1;
 
-                    }
+                bool has_uv = (ta>=0 && tb>=0 && tc>=0);
+                bool has_vn = (na>=0 && nb>=0 && nc>=0);
+
+                if (has_uv && has_vn){
+                    out.add(std::make_shared<triangle>(
+                        positions[ia], positions[ib], positions[ic],
+                        texcoords[ta], texcoords[tb], texcoords[tc],
+                        normals[na], normals[nb], normals[nc],
+                        default_mat
+                    ));
+
+                    continue;
                 }
+
+                if (has_uv){
+                     out.add(std::make_shared<triangle>(
+                        positions[ia], positions[ib], positions[ic],
+                        texcoords[ta], texcoords[tb], texcoords[tc],
+                        default_mat
+                    ));
+                    continue;
+                }
+
+                if (has_vn){
+                    out.add(std::make_shared<triangle>(
+                        positions[ia], positions[ib], positions[ic],
+                        normals[na], normals[nb], normals[nc],
+                        default_mat
+                    ));
+                    continue;
+                }
+
                 // no uvs
                 out.add(std::make_shared<triangle>(
                     positions[ia], positions[ib], positions[ic],

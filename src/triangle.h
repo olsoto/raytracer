@@ -13,6 +13,9 @@ public:
     vec3 v0, v1, v2;
     vec2 uv0, uv1, uv2;
     bool has_uv = false;
+    vec3 n0, n1, n2;
+    bool has_vn = false;
+
     std::shared_ptr<material> mat;
 
     triangle(const vec3& a, const vec3& b, const vec3& c, std::shared_ptr<material> m)
@@ -23,6 +26,17 @@ public:
              std::shared_ptr<material> m)
         : v0(a), v1(b), v2(c), uv0(t0), uv1(t1), uv2(t2), has_uv(true), mat(m){}
 
+    triangle(const vec3& a, const vec3& b, const vec3& c,
+             const vec3& na, const vec3& nb, const vec3& nc,
+             std::shared_ptr<material> m)
+        : v0(a), v1(b), v2(c), n0(na), n1(nb), n2(nc), has_vn(true), mat(m){}
+
+    triangle(const vec3& a, const vec3& b, const vec3& c,
+             const vec2& t0, const vec2& t1, const vec2& t2,
+             const vec3& na, const vec3& nb, const vec3& nc,
+             std::shared_ptr<material> m)
+        : v0(a), v1(b), v2(c), uv0(t0), uv1(t1), uv2(t2), has_uv(true),
+          n0(na), n1(nb), n2(nc), has_vn(true), mat(m){}
 
     bool hit(const ray& r, double t_min, double t_max, hit_record& rec) const override{
         const double EPS = 1e-8;
@@ -51,11 +65,17 @@ public:
         rec.t = t;
         rec.p = r.at(t);
 
-        vec3 outward_normal = unit_vector(cross(edge1, edge2));
-        rec.set_face_normal(r, outward_normal);
         // rec.u = u;
         // rec.v = v;
         double w = 1.0-u-v;
+
+        vec3 face_normal = unit_vector(cross(edge1, edge2));
+        vec3 outward_normal = face_normal;
+        if (has_vn){
+            outward_normal = unit_vector(w*n0 + u*n1 + v*n2);
+            if (outward_normal.length_squared()<1e-20) outward_normal = face_normal;
+        }
+        rec.set_face_normal(r, outward_normal);
 
         if (has_uv){
             rec.u = w*uv0.x() + u*uv1.x() + v*uv2.x();

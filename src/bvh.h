@@ -19,36 +19,7 @@ public:
     //build BVH from a vector range
     bvh_node(const std::vector<std::shared_ptr<hittable>>& src_objects, int start, int end){
         auto objects = src_objects;
-
-        int axis = std::rand()%3;
-        auto comparator = (axis == 0) ? box_x_compare : (axis == 1) ? box_y_compare : box_z_compare;
-        int object_span = end - start;
-
-        if (object_span == 1){
-            left = right = objects[start];
-        }else if (object_span == 2){
-            if (comparator(objects[start], objects[start+1])){
-                left = objects[start];
-                right = objects[start+1];
-            }else{
-                left = objects[start+1];
-                right = objects[start];
-            }
-        }else{
-            std::sort(objects.begin() + start, objects.begin()+end, comparator);
-
-            int mid = start + object_span/2;
-            left = std::make_shared<bvh_node>(objects, start, mid);
-            right = std::make_shared<bvh_node>(objects, mid, end);
-        }
-
-        aabb box_left, box_right;
-        if (!left->bounding_box(box_left) || !right->bounding_box(box_right)) {
-            //some primitive forgot to implement bounding_box()
-            std::cerr << "bvh error: no bounding box in bvh_node constructor\n";
-        }
-
-        box = surrounding_box(box_left, box_right);
+        build(objects, start, end);
     }
 
     bool hit(const ray& r, double t_min, double t_max, hit_record& rec) const override{
@@ -71,6 +42,43 @@ private:
     std::shared_ptr<hittable> left;
     std::shared_ptr<hittable> right;
     aabb box;
+
+    void build(std::vector<std::shared_ptr<hittable>>& objects, int start, int end){
+        int axis = std::rand()%3;
+        auto comparator = (axis == 0) ? box_x_compare : (axis == 1) ? box_y_compare : box_z_compare;
+        int object_span = end - start;
+
+        if (object_span == 1){
+            left = right = objects[start];
+        }else if (object_span == 2){
+            if (comparator(objects[start], objects[start+1])){
+                left = objects[start];
+                right = objects[start+1];
+            }else{
+                left = objects[start+1];
+                right = objects[start];
+            }
+        }else{
+            std::sort(objects.begin() + start, objects.begin()+end, comparator);
+
+            int mid = start + object_span/2;
+            left  = std::shared_ptr<hittable>(new bvh_node(objects, start, mid, true));
+            right = std::shared_ptr<hittable>(new bvh_node(objects, mid, end, true));
+        }
+
+        aabb box_left, box_right;
+        if (!left->bounding_box(box_left) || !right->bounding_box(box_right)) {
+            //some primitive forgot to implement bounding_box()
+            std::cerr << "bvh error: no bounding box in bvh_node constructor\n";
+        }
+
+        box = surrounding_box(box_left, box_right);
+    }
+
+
+    bvh_node(std::vector<std::shared_ptr<hittable>>& objects, int start, int end, bool){
+        build(objects, start, end);
+    }
 
     static bool box_compare(const std::shared_ptr<hittable>& a, const std::shared_ptr<hittable>& b, int axis){
         aabb box_a, box_b;

@@ -47,11 +47,11 @@ vec3 ray_color(const ray& r, const hittable& world, int depth){
     //     return vec3(rec.u, rec.v, 0.0);
     // } // test gradient
 
-    //bg
-    // vec3 unit_dir = unit_vector(r.direction());
-    // double t = 0.5*(unit_dir.y() + 1.0);
-    // return (1.0 - t)*vec3(1.0,1.0,1.0) + t*vec3(0.5,0.7,1.0);
-    return vec3(0,0,0); //turning off sky to test light with dark sky
+    //sky bg
+    vec3 unit_dir = unit_vector(r.direction());
+    double t = 0.5*(unit_dir.y() + 1.0);
+    return (1.0 - t)*vec3(1.0,1.0,1.0) + t*vec3(0.5,0.7,1.0);
+    // return vec3(0,0,0); //turning off sky to test light with dark sky
 }
 
 
@@ -60,25 +60,47 @@ int main(){
     const double aspect_ratio = 1.0; //16.0 / 9.0;
     const int image_width = 400;
     const int image_height = static_cast<int>(image_width / aspect_ratio);
-    const int samples_per_pixel = 500;
+    const int samples_per_pixel = 100;
     // BLUR
     double shutter_open = 0.0;
     double shutter_close = 1.0;
 
     hittable_list world;
+    std::srand(42);
 
     // auto rocks_tex = std::make_shared<image_texture>("../assets/textures/rocks.ppm");
     auto earth_tex = std::make_shared<image_texture>("../assets/textures/earthmap_P3.ppm");
     auto earth_mat = std::make_shared<lambertian>(earth_tex);
 
-    // volumes scene
-    auto boundary = std::make_shared<sphere>(vec3(0, 1, 0), 1.0, earth_mat);
+    //bunny model w smooth shading test
+    //ground
+    auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
+    world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
-    // world.add(std::make_shared<constant_medium>(boundary, 0.05, vec3(0.8,0.8,0.8)));
-    // world.add(std::make_shared<constant_medium>(boundary, 0.8, vec3(0.8,0.8,0.8)));
-    // world.add(std::make_shared<constant_medium>(boundary, 2.0, vec3(0.8,0.8,0.8)));
-    world.add(std::make_shared<constant_medium>(boundary, 0.8, vec3(1.0, 0.2, 0.2)));
-    //end volumes scene
+    //bunny mesh w shiny metal
+    hittable_list bunny_mesh;
+    auto bunny_mat = std::make_shared<lambertian>(vec3(0.5, 0.5, 0.5));
+    bool ok_bunny = load_obj_into_list("../assets/models/bunny.obj", bunny_mesh, bunny_mat);
+    std::cerr << "[BUNNY OBJ] ok=" << ok_bunny << " tris=" << bunny_mesh.objects.size() << "\n";
+    // build bvh for bunny
+    auto bunny_bvh = std::make_shared<bvh_node>(bunny_mesh);
+    world.add(bunny_bvh);
+    // end of bunny mesh
+
+    // //quad light
+    // auto light = std::make_shared<diffuse_light>(vec3(25,25,25));
+    // world.add(std::make_shared<quad>(
+    //     vec3(-1.0, 1.5, 0.5), vec3(2.0,0,0), vec3(0,0,2.0), light
+    // ));
+
+    // // volumes scene
+    // auto boundary = std::make_shared<sphere>(vec3(0, 1, 0), 1.0, earth_mat);
+
+    // // world.add(std::make_shared<constant_medium>(boundary, 0.05, vec3(0.8,0.8,0.8)));
+    // // world.add(std::make_shared<constant_medium>(boundary, 0.8, vec3(0.8,0.8,0.8)));
+    // // world.add(std::make_shared<constant_medium>(boundary, 2.0, vec3(0.8,0.8,0.8)));
+    // world.add(std::make_shared<constant_medium>(boundary, 0.8, vec3(1.0, 0.2, 0.2)));
+    // //end volumes scene
 
     // //perlin scene
     // auto pertext = std::make_shared<noise_texture>(8.0);
@@ -88,9 +110,9 @@ int main(){
     // world.add(std::make_shared<sphere>(vec3(0,2,0), 2, perlin_mat));
     // // end perlin scene
 
-    //ground
-    auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
-    world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
+    // //ground
+    // auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
+    // world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
     // //QUAD SCENE
     // auto left_red     = std::make_shared<lambertian>(vec3(1.0, 0.2, 0.2));
@@ -191,20 +213,19 @@ int main(){
     // world.add(std::make_shared<sphere>(vec3(0.0, 50.0, -50.0), 1.0, light_mat));
 
 
-    hittable_list light_mesh;
-    auto panel_light = std::make_shared<diffuse_light>(vec3(2.0, 2.0, 2.0));
-    bool ok2 = load_obj_into_list("../assets/models/light_panel.obj", light_mesh, panel_light);
-    std::cerr << "[LIGHT OBJ] ok=" << ok2 << " tris=" << light_mesh.objects.size() << "\n";
-    for (auto& t : light_mesh.objects) world.add(t);
+    // hittable_list light_mesh;
+    // auto panel_light = std::make_shared<diffuse_light>(vec3(2.0, 2.0, 2.0));
+    // bool ok2 = load_obj_into_list("../assets/models/light_panel.obj", light_mesh, panel_light);
+    // std::cerr << "[LIGHT OBJ] ok=" << ok2 << " tris=" << light_mesh.objects.size() << "\n";
+    // for (auto& t : light_mesh.objects) world.add(t);
 
-    //diffuse light quad
-    auto light = std::make_shared<diffuse_light>(vec3(8,8,8));
-    world.add(std::make_shared<quad>(
-        vec3(-1, 2, 1), vec3(2,0,0), vec3(0,0,2), light
-    ));
+    // //diffuse light quad
+    // auto light = std::make_shared<diffuse_light>(vec3(8,8,8));
+    // world.add(std::make_shared<quad>(
+    //     vec3(-1, 2, 1), vec3(2,0,0), vec3(0,0,2), light
+    // ));
 
-    std::srand(42);
-    bvh_node world_bvh(world);
+    // bvh_node world_bvh(world);
 
     // old camera settings
     // vec3 lookfrom(0,0,0.5);
@@ -221,11 +242,17 @@ int main(){
     // vec3 vup(0,1,0);
     // double vfov = 80.0;
 
-    // perlin cam settings
-    vec3 lookfrom(13,2,3);
-    vec3 lookat(0,0,0);
+    // // perlin cam settings
+    // vec3 lookfrom(13,2,3);
+    // vec3 lookat(0,0,0);
+    // vec3 vup(0,1,0);
+    // double vfov = 20.0;
+
+    //bunny smooth test cam
+    vec3 lookfrom(0.0, 0.6, 6.0);
+    vec3 lookat(0.0, 0.6, 0.0);
     vec3 vup(0,1,0);
-    double vfov = 20.0;
+    double vfov = 25.0;
 
     double defocus_angle = 0.0;
     double focus_dist = (lookfrom - lookat).length();
@@ -241,7 +268,7 @@ int main(){
 
     out << "P3\n" << image_width << ' ' << image_height << "\n255\n";
 
-    const int max_depth = 50;
+    const int max_depth = 10;
 
     for (int j = image_height - 1; j >= 0; --j){
         for (int i = 0; i < image_width; ++i){
@@ -250,8 +277,8 @@ int main(){
                 double u = (i + random_double()) / (image_width - 1);
                 double v = (j + random_double()) / (image_height - 1);
                 ray r = cam.get_ray(u, v);
-                //pixel_color += ray_color(r, world, max_depth);
-                pixel_color += ray_color(r, world_bvh, max_depth);
+                pixel_color += ray_color(r, world, max_depth);
+                // pixel_color += ray_color(r, world_bvh, max_depth);
             }
             write_color(out, pixel_color, samples_per_pixel);
         }
