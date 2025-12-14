@@ -25,13 +25,14 @@
 #include "noise_texture.h"
 #include "constant_medium.h"
 #include "transform.h"
+#include "cubemap_texture.h"
 
 // cube maps easy, in class notes
 // parallel rendering easy
 // dont do Gpu stuff
 
 
-vec3 ray_color(const ray& r, const hittable& world, int depth){
+vec3 ray_color(const ray& r, const hittable& world, const cube_map& env, int depth){
     if (depth<=0) {
         return vec3(0,0,0); //no more bounces
     }
@@ -43,7 +44,7 @@ vec3 ray_color(const ray& r, const hittable& world, int depth){
         vec3 attenuation;
         ray scattered;
         if (rec.mat->scatter(r, rec, attenuation, scattered)) {
-            return emitted + attenuation * ray_color(scattered, world, depth - 1);
+            return emitted + attenuation * ray_color(scattered, world, env, depth - 1);
         } else {
             return emitted; // hit a light... no scattering
         }
@@ -54,10 +55,13 @@ vec3 ray_color(const ray& r, const hittable& world, int depth){
     // } // test gradient
 
     //sky bg
-    vec3 unit_dir = unit_vector(r.direction());
-    double t = 0.5*(unit_dir.y() + 1.0);
-    return (1.0 - t)*vec3(1.0,1.0,1.0) + t*vec3(0.5,0.7,1.0);
+    // vec3 unit_dir = unit_vector(r.direction());
+    // double t = 0.5*(unit_dir.y() + 1.0);
+    // return (1.0 - t)*vec3(1.0,1.0,1.0) + t*vec3(0.5,0.7,1.0);
     // return vec3(0,0,0); //turning off sky to test light with dark sky
+
+    //cube map env
+    return env.sample(r.direction());
 }
 
 
@@ -74,38 +78,47 @@ int main(){
     hittable_list world;
     set_random_seed(42);
 
+    //cube map
+    cube_map env(
+        "../assets/cubemaps/posx.ppm",
+        "../assets/cubemaps/negx.ppm",
+        "../assets/cubemaps/posy.ppm",
+        "../assets/cubemaps/negy.ppm",
+        "../assets/cubemaps/posz.ppm",
+        "../assets/cubemaps/negz.ppm"
+    );
+
     // auto rocks_tex = std::make_shared<image_texture>("../assets/textures/rocks.ppm");
     auto earth_tex = std::make_shared<image_texture>("../assets/textures/earthmap_P3.ppm");
     auto earth_mat = std::make_shared<lambertian>(earth_tex);
 
-    //bunny model w smooth shading test
-    //ground
-    auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
-    world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
+    // //bunny model w smooth shading test
+    // //ground
+    // auto ground_mat = std::make_shared<lambertian>(vec3(0.8, 0.8, 0.8));
+    // world.add(std::make_shared<sphere>(vec3(0,-100.5,-1), 100.0, ground_mat));
 
-    //bunny mesh w shiny metal
-    hittable_list bunny_mesh;
-    auto bunny_mat = std::make_shared<lambertian>(vec3(0.5, 0.5, 0.5));
-    bool ok_bunny = load_obj_into_list("../assets/models/bunny.obj", bunny_mesh, bunny_mat);
-    std::cerr << "[BUNNY OBJ] ok=" << ok_bunny << " tris=" << bunny_mesh.objects.size() << "\n";
-    // build bvh for bunny
-    auto bunny_bvh = std::make_shared<bvh_node>(bunny_mesh);
-    world.add(std::make_shared<translate>(
-        std::make_shared<rotate_y>(bunny_bvh,  0.0),
-        vec3(-2.0, 0.0, -1.0)
-    ));
+    // //bunny mesh w shiny metal
+    // hittable_list bunny_mesh;
+    // auto bunny_mat = std::make_shared<lambertian>(vec3(0.5, 0.5, 0.5));
+    // bool ok_bunny = load_obj_into_list("../assets/models/bunny.obj", bunny_mesh, bunny_mat);
+    // std::cerr << "[BUNNY OBJ] ok=" << ok_bunny << " tris=" << bunny_mesh.objects.size() << "\n";
+    // // build bvh for bunny
+    // auto bunny_bvh = std::make_shared<bvh_node>(bunny_mesh);
+    // world.add(std::make_shared<translate>(
+    //     std::make_shared<rotate_y>(bunny_bvh,  0.0),
+    //     vec3(-2.0, 0.0, -1.0)
+    // ));
 
-    world.add(std::make_shared<translate>(
-        std::make_shared<rotate_y>(bunny_bvh,  45.0),
-        vec3( 0.0, 0.0, -1.0)
-    ));
+    // world.add(std::make_shared<translate>(
+    //     std::make_shared<rotate_y>(bunny_bvh,  45.0),
+    //     vec3( 0.0, 0.0, -1.0)
+    // ));
 
-    world.add(std::make_shared<translate>(
-        std::make_shared<rotate_y>(bunny_bvh,  90.0),
-        vec3( 2.0, 0.0, -1.0)
-    ));
-
-    // end of bunny mesh
+    // world.add(std::make_shared<translate>(
+    //     std::make_shared<rotate_y>(bunny_bvh,  90.0),
+    //     vec3( 2.0, 0.0, -1.0)
+    // ));
+    // // end of bunny mesh
 
     // //quad light
     // auto light = std::make_shared<diffuse_light>(vec3(25,25,25));
@@ -323,7 +336,7 @@ int main(){
                     double u = (i+random_double()) / (image_width-1);
                     double v = (j+random_double()) / (image_height-1);
                     ray r = cam.get_ray(u, v);
-                    pixel_color += ray_color(r, world, max_depth);
+                    pixel_color += ray_color(r, world, env, max_depth);
                 }
                 framebuffer[row*image_width + i] = pixel_color;
             }
