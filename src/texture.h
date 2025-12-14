@@ -27,17 +27,14 @@ class checker_texture : public texture{
 public:
     std::shared_ptr<texture> even;
     std::shared_ptr<texture> odd;
+    double scale;
 
-    checker_texture() {}
-    checker_texture(std::shared_ptr<texture> e, std::shared_ptr<texture> o)
-        : even(e), odd(o) {}
+    checker_texture() : scale(10.0) {}
+    checker_texture(std::shared_ptr<texture> e, std::shared_ptr<texture> o, double s=10.0)
+        : even(e), odd(o), scale(s) {}
 
     vec3 value(double u, double v, const vec3& p) const override{
-        auto sines = sin(10*p.x()) * sin(10*p.y()) * sin(10*p.z());
-        if (sines<0)
-            return odd->value(u, v, p);
-        else
-            return even->value(u, v, p);
+        auto sines = sin(scale*p.x()) * sin(scale*p.z());
+        return (sines < 0) ? odd->value(u,v,p) : even->value(u,v,p);
     }
-
 };
