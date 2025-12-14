@@ -19,6 +19,7 @@
 #include "quad.h"
 #include "noise_texture.h"
 #include "constant_medium.h"
+#include "transform.h"
 
 // cube maps easy, in class notes
 // parallel rendering easy
@@ -84,7 +85,21 @@ int main(){
     std::cerr << "[BUNNY OBJ] ok=" << ok_bunny << " tris=" << bunny_mesh.objects.size() << "\n";
     // build bvh for bunny
     auto bunny_bvh = std::make_shared<bvh_node>(bunny_mesh);
-    world.add(bunny_bvh);
+    world.add(std::make_shared<translate>(
+        std::make_shared<rotate_y>(bunny_bvh,  0.0),
+        vec3(-2.0, 0.0, -1.0)
+    ));
+
+    world.add(std::make_shared<translate>(
+        std::make_shared<rotate_y>(bunny_bvh,  45.0),
+        vec3( 0.0, 0.0, -1.0)
+    ));
+
+    world.add(std::make_shared<translate>(
+        std::make_shared<rotate_y>(bunny_bvh,  90.0),
+        vec3( 2.0, 0.0, -1.0)
+    ));
+
     // end of bunny mesh
 
     // //quad light
@@ -248,11 +263,17 @@ int main(){
     // vec3 vup(0,1,0);
     // double vfov = 20.0;
 
-    //bunny smooth test cam
-    vec3 lookfrom(0.0, 0.6, 6.0);
+    // //bunny smooth test cam
+    // vec3 lookfrom(0.0, 0.6, 6.0);
+    // vec3 lookat(0.0, 0.6, 0.0);
+    // vec3 vup(0,1,0);
+    // double vfov = 25.0;
+
+    //bunny transform test cam
+    vec3 lookfrom(0.0, 0.8, 8.0);
     vec3 lookat(0.0, 0.6, 0.0);
     vec3 vup(0,1,0);
-    double vfov = 25.0;
+    double vfov = 45.0;
 
     double defocus_angle = 0.0;
     double focus_dist = (lookfrom - lookat).length();
