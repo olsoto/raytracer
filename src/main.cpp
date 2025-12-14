@@ -2,6 +2,11 @@
 #include <fstream>
 #include <cstdlib>
 #include <limits>
+#include <thread>
+#include <vector>
+#include <atomic>
+#include <mutex>
+#include <chrono>
 
 #include "vec3.h"
 #include "ray.h"
@@ -67,7 +72,7 @@ int main(){
     double shutter_close = 1.0;
 
     hittable_list world;
-    std::srand(42);
+    set_random_seed(42);
 
     // auto rocks_tex = std::make_shared<image_texture>("../assets/textures/rocks.ppm");
     auto earth_tex = std::make_shared<image_texture>("../assets/textures/earthmap_P3.ppm");
@@ -291,17 +296,57 @@ int main(){
 
     const int max_depth = 10;
 
-    for (int j = image_height - 1; j >= 0; --j){
-        for (int i = 0; i < image_width; ++i){
-            vec3 pixel_color(0,0,0);
-            for (int s = 0; s < samples_per_pixel; ++s){
-                double u = (i + random_double()) / (image_width - 1);
-                double v = (j + random_double()) / (image_height - 1);
-                ray r = cam.get_ray(u, v);
-                pixel_color += ray_color(r, world, max_depth);
-                // pixel_color += ray_color(r, world_bvh, max_depth);
+    std::vector<vec3> framebuffer(image_width * image_height);
+
+    //scheduler
+    std::atomic<int> next_row{0};
+
+    unsigned int thread_count = std::thread::hardware_concurrency();
+    if (thread_count==0) thread_count = 4; //fallback
+    // std::cerr << "using " << thread_count << " threads\n";
+
+    auto worker = [&](unsigned int tid){
+        // static std::mutex m; // used to test parallel threading
+        // {
+        //     std::lock_guard<std::mutex> lock(m);
+        //     std::cerr << "Worker started: tid=" << tid << "\n";
+        // }
+        while (true){
+            int row = next_row.fetch_add(1);
+            if (row >= image_height) break;
+
+            int j = image_height-1-row;
+
+            for (int i = 0; i < image_width; ++i){
+                vec3 pixel_color(0,0,0);
+                for (int s=0; s<samples_per_pixel; ++s){
+                    double u = (i+random_double()) / (image_width-1);
+                    double v = (j+random_double()) / (image_height-1);
+                    ray r = cam.get_ray(u, v);
+                    pixel_color += ray_color(r, world, max_depth);
+                }
+                framebuffer[row*image_width + i] = pixel_color;
             }
-            write_color(out, pixel_color, samples_per_pixel);
+        }
+    };
+
+    // auto t0 = std::chrono::high_resolution_clock::now();
+
+    //launch threads
+    std::vector<std::thread> threads;
+    threads.reserve(thread_count);
+    for (unsigned int t=0; t<thread_count; ++t) {
+        threads.emplace_back(worker, t);
+    }
+    for (auto& th : threads) th.join();
+
+    // auto t1 = std::chrono::high_resolution_clock::now();
+    // std::chrono::duration<double> dt = t1-t0;
+    // std::cerr << "render time (threads): " << dt.count() << " seconds\n";
+
+    for (int row=0; row<image_height; ++row){
+        for (int i=0; i<image_width; ++i){
+            write_color(out, framebuffer[row*image_width + i], samples_per_pixel);
         }
     }
 

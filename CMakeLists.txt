@@ -7,3 +7,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(raytracer
     src/main.cpp
 )
+
+find_package(Threads REQUIRED)
+target_link_libraries(raytracer PRIVATE Threads::Threads)
