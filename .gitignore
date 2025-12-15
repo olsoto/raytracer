@@ -2,12 +2,8 @@
 build/
 out/
 *.exe
-*.obj
 *.pdb
 *.ilk
-
-# generated images
-*.ppm
 
 # OS/editor
 .vscode/
